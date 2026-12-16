@@ -1,0 +1,69 @@
+[
+  {
+    "id": "tab_flow2_weather",
+    "type": "tab",
+    "label": "Flow 2: OpenWeatherMap Rain Skip",
+    "disabled": false,
+    "info": "Fetches Kota, Rajasthan 6-hour forecast every 1 hour using OWM_API_KEY env var"
+  },
+  {
+    "id": "f2_inj_1h",
+    "type": "inject",
+    "z": "tab_flow2_weather",
+    "name": "Fetch Weather Every 1 Hour",
+    "repeat": "3600",
+    "once": true,
+    "onceDelay": "3",
+    "x": 160,
+    "y": 120,
+    "wires": [["f2_fn_build_url"]]
+  },
+  {
+    "id": "f2_fn_build_url",
+    "type": "function",
+    "z": "tab_flow2_weather",
+    "name": "Build OWM URL (From ENV)",
+    "func": "const apiKey = env.get('OWM_API_KEY');\nconst lat = env.get('FARM_LAT') || '25.18';\nconst lon = env.get('FARM_LON') || '75.83';\nif (!apiKey) {\n    node.warn('Set OWM_API_KEY environment variable before deploying!');\n    return null;\n}\nmsg.url = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&cnt=2&units=metric&appid=${apiKey}`;\nreturn msg;",
+    "outputs": 1,
+    "x": 410,
+    "y": 120,
+    "wires": [["f2_http_owm"]]
+  },
+  {
+    "id": "f2_http_owm",
+    "type": "http request",
+    "z": "tab_flow2_weather",
+    "name": "OpenWeatherMap Forecast API",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "x": 660,
+    "y": 120,
+    "wires": [["f2_fn_parse_rain"]]
+  },
+  {
+    "id": "f2_fn_parse_rain",
+    "type": "function",
+    "z": "tab_flow2_weather",
+    "name": "Store 6h Rain Probability",
+    "func": "const list = msg.payload && msg.payload.list;\nif (!Array.isArray(list) || list.length === 0) return null;\n\n// Next 2 blocks (2 x 3h = 6 hours)\nconst maxPop = Math.max(...list.slice(0, 2).map(item => Number(item.pop || 0)));\nconst rainProb = Math.round(maxPop * 100);\nconst tempForecast = list[0].main.temp;\nconst humForecast  = list[0].main.humidity;\n\nglobal.set('rainProb', rainProb);\nglobal.set('weatherMeta', { rainProb, tempForecast, humForecast, updatedAt: new Date().toISOString() });\n\nmsg.payload = { rainProb, tempForecast, humForecast, decision: rainProb > 70 ? 'SKIP_IRRIGATION' : (rainProb >= 40 ? 'DELAY_3H' : 'PROCEED') };\nreturn msg;",
+    "outputs": 1,
+    "x": 920,
+    "y": 120,
+    "wires": [["f2_debug"]]
+  },
+  {
+    "id": "f2_debug",
+    "type": "debug",
+    "z": "tab_flow2_weather",
+    "name": "Weather Decision",
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "x": 1150,
+    "y": 120,
+    "wires": []
+  }
+]

@@ -1,0 +1,23 @@
+# Secrets & Local Environment
+.env
+*.local
+secrets.h
+
+# Node / Node-RED Runtime Dependencies
+node_modules/
+node-red/runtime/node_modules/
+node-red/runtime/package-lock.json
+node-red/runtime/.config*.json*
+node-red/runtime/flows*.json*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local Runtime Logs & Temp Files
+*.log
+smart_agri_telemetry.csv
+.DS_Store
+Thumbs.db

@@ -1,0 +1,110 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "Smart-Agri-Alerts",
+      "folder": "Smart Agriculture",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "alert_soil_dry",
+          "title": "CRITICAL - Soil Dry (< 30% for 15m)",
+          "condition": "B",
+          "for": "15m",
+          "noDataState": "OK",
+          "annotations": { "summary": "Soil Dry (<30%) on FARM-001 — Pump Auto Started" },
+          "labels": { "severity": "critical" },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "influxdb-agri",
+              "model": { "query": "from(bucket:\"farm_data\") |> range(start: -15m) |> filter(fn:(r)=> r._field==\"soilMoisture\") |> mean()" }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "model": { "type": "threshold", "expression": "A", "conditions": [{ "evaluator": { "type": "lt", "params": [30] } }] }
+            }
+          ]
+        },
+        {
+          "uid": "alert_sensor_offline",
+          "title": "WARNING - Device Offline (No Data 10m)",
+          "condition": "A",
+          "for": "10m",
+          "noDataState": "Alerting",
+          "annotations": { "summary": "Device Offline — No sensor telemetry from FARM-001 for 10 min" },
+          "labels": { "severity": "warning" },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "influxdb-agri",
+              "model": { "query": "from(bucket:\"farm_data\") |> range(start: -10m) |> filter(fn:(r)=> r._field==\"soilMoisture\") |> count()" }
+            }
+          ]
+        },
+        {
+          "uid": "alert_pump_overrun",
+          "title": "WARNING - Pump Overrun (> 30 min continuous)",
+          "condition": "B",
+          "for": "30m",
+          "annotations": { "summary": "Pump Overrun (>30 min ON) — Check for Pipe Leak or Sensor Fault" },
+          "labels": { "severity": "warning" },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "influxdb-agri",
+              "model": { "query": "from(bucket:\"farm_data\") |> range(start: -30m) |> filter(fn:(r)=> r._field==\"pumpStatus\") |> min()" }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "model": { "type": "threshold", "expression": "A", "conditions": [{ "evaluator": { "type": "gt", "params": [0] } }] }
+            }
+          ]
+        },
+        {
+          "uid": "alert_high_temp",
+          "title": "WARNING - High Temperature (> 38C for 30m)",
+          "condition": "B",
+          "for": "30m",
+          "annotations": { "summary": "High Temp (>38°C) on FARM-001 — Exhaust Fan ON" },
+          "labels": { "severity": "warning" },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "influxdb-agri",
+              "model": { "query": "from(bucket:\"farm_data\") |> range(start: -30m) |> filter(fn:(r)=> r._field==\"temperature\") |> mean()" }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "model": { "type": "threshold", "expression": "A", "conditions": [{ "evaluator": { "type": "gt", "params": [38] } }] }
+            }
+          ]
+        },
+        {
+          "uid": "alert_low_battery",
+          "title": "INFO - Low Battery (< 20%)",
+          "condition": "B",
+          "for": "5m",
+          "annotations": { "summary": "Battery Low (<20%) on FARM-001 — Check Solar Panel" },
+          "labels": { "severity": "info" },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "influxdb-agri",
+              "model": { "query": "from(bucket:\"farm_data\") |> range(start: -10m) |> filter(fn:(r)=> r._field==\"battery\") |> last()" }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "model": { "type": "threshold", "expression": "A", "conditions": [{ "evaluator": { "type": "lt", "params": [20] } }] }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

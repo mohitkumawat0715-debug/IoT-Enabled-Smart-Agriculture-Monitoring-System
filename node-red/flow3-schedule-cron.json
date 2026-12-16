@@ -1,0 +1,76 @@
+[
+  {
+    "id": "tab_flow3_sched",
+    "type": "tab",
+    "label": "Flow 3: Custom Farmer Schedule (Cron)",
+    "disabled": false,
+    "info": "Every day 7:00 AM IST -> Water for 15 min ONLY if Soil < 70% and Rain <= 70%"
+  },
+  {
+    "id": "broker_step6_s",
+    "type": "mqtt-broker",
+    "name": "Agri MQTT Broker",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "f3_cron_7am",
+    "type": "inject",
+    "z": "tab_flow3_sched",
+    "name": "Daily 7:00 AM Schedule",
+    "props": [{ "p": "payload" }],
+    "repeat": "",
+    "crontab": "00 07 * * *",
+    "once": false,
+    "payload": "SCHEDULE_TRIGGER",
+    "payloadType": "str",
+    "x": 150,
+    "y": 120,
+    "wires": [["f3_fn_check_soil"]]
+  },
+  {
+    "id": "f3_fn_check_soil",
+    "type": "function",
+    "z": "tab_flow3_sched",
+    "name": "Check Soil < 70% & Rain <= 70%",
+    "func": "const mode = global.get('mode') || 'AUTO';\nconst soil = global.get('latestSoil');\nconst rainProb = global.get('rainProb') || 0;\n\nif (mode !== 'AUTO') return null;\nif (typeof soil !== 'number' || soil >= 70) {\n    node.status({ fill: 'blue', shape: 'dot', text: `Skipped: Soil ${soil}% >= 70%` });\n    return null;\n}\nif (rainProb > 70) {\n    node.status({ fill: 'yellow', shape: 'dot', text: `Skipped: Rain ${rainProb}%` });\n    return null;\n}\n\nnode.status({ fill: 'green', shape: 'dot', text: 'Scheduled 15-min Watering Started' });\nreturn { topic: 'farm/001/control', payload: 'START_15M' };",
+    "outputs": 1,
+    "x": 420,
+    "y": 120,
+    "wires": [["f3_trig_15m"]]
+  },
+  {
+    "id": "f3_trig_15m",
+    "type": "trigger",
+    "z": "tab_flow3_sched",
+    "name": "Non-Blocking 15-Min Pump Timer",
+    "op1": "{\"pump\":\"ON\",\"mode\":\"AUTO\",\"reason\":\"SCHEDULE_7AM\"}",
+    "op2": "{\"pump\":\"OFF\",\"mode\":\"AUTO\",\"reason\":\"SCHEDULE_DONE_15M\"}",
+    "op1type": "str",
+    "op2type": "str",
+    "duration": "15",
+    "extend": false,
+    "overrideDelay": false,
+    "units": "min",
+    "reset": "",
+    "outputs": 1,
+    "x": 700,
+    "y": 120,
+    "wires": [["f3_mqtt_out"]]
+  },
+  {
+    "id": "f3_mqtt_out",
+    "type": "mqtt out",
+    "z": "tab_flow3_sched",
+    "name": "Publish Schedule Control",
+    "topic": "farm/001/control",
+    "qos": "1",
+    "retain": "false",
+    "broker": "broker_step6_s",
+    "x": 980,
+    "y": 120,
+    "wires": []
+  }
+]

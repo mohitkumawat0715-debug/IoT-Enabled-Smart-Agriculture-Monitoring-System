@@ -1,0 +1,8 @@
+day,manual_liters,smart_liters,rain_skipped
+Mon,150,110,0
+Tue,150,100,0
+Wed,150,50,1
+Thu,150,120,0
+Fri,150,95,0
+Sat,150,80,1
+Sun,150,110,0
